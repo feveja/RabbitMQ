@@ -1,0 +1,74 @@
+services:
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: rabbitmq-calificaciones
+    hostname: rabbitmq-calificaciones
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-alumno}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:-laboratorio123}
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  worker1:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    container_name: worker-1
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:-alumno}
+      RABBITMQ_PASS: ${RABBITMQ_PASS:-laboratorio123}
+      WORKER_ID: trabajador-1
+      PROCESSING_DELAY: ${PROCESSING_DELAY:-0.5}
+    command: ["python", "worker.py"]
+
+  worker2:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    container_name: worker-2
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:-alumno}
+      RABBITMQ_PASS: ${RABBITMQ_PASS:-laboratorio123}
+      WORKER_ID: trabajador-2
+      PROCESSING_DELAY: ${PROCESSING_DELAY:-0.5}
+    command: ["python", "worker.py"]
+
+  client:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    profiles: ["client"]
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    volumes:
+      - ./data:/app/data
+      - ./evidencias:/app/evidencias
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:-alumno}
+      RABBITMQ_PASS: ${RABBITMQ_PASS:-laboratorio123}
+    entrypoint: ["python", "client.py"]
+
+volumes:
+  rabbitmq_data:

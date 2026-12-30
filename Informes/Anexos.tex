@@ -1,0 +1,39 @@
+\renewcommand{\appendixname}{Anexos}
+\appendix
+
+\chapter{Glosario y Acrónimos}\label{definiciones}
+\begin{itemize}[noitemsep]
+	\item \textbf{AMQP (\textit{Advanced Message Queuing Protocol}):} protocolo estándar de mensajería asíncrona utilizado por RabbitMQ (puerto TCP \texttt{5672}).
+	\item \textbf{ACK (\textit{Acknowledgment}):} confirmación explícita enviada por el trabajador al broker (\texttt{basic\_ack}) una vez completada y respondida la tarea.
+	\item \textbf{Cola Durable (\texttt{durable=True}):} cola cuya definición persiste en disco ante reinicios del servidor RabbitMQ.
+	\item \textbf{Mensaje Persistente (\texttt{DeliveryMode.Persistent}):} marca que solicita al broker almacenar el mensaje en disco para reducir el riesgo de pérdida ante reinicios.
+	\item \textbf{Prefetch (\texttt{prefetch\_count=1}):} límite de mensajes sin confirmar que RabbitMQ entrega simultáneamente a un trabajador para lograr un reparto justo (\textit{fair dispatch}).
+\end{itemize}
+
+\chapter{Evidencias de Ejecución y Configuración}\label{anexo:evidencias}
+
+\section{Registro de prueba con 2 trabajadores (\texttt{delay=0.5s})}
+\begin{lstlisting}[language={}, basicstyle=\ttfamily\scriptsize, caption={Salida del cliente y verificador de equivalencia (1W vs. 2W).}]
+==================================================================================
+RESUMEN FINAL DE PROCESAMIENTO DE CALIFICACIONES
+==================================================================================
+Task ID       Trabajador     Estado  Notas  Promedio  Aprob.  % Aprob.  Reent.
+----------------------------------------------------------------------------------
+T001-e6d72c   trabajador-1   OK        100      3.88      50    50.00%      NO
+T002-e6d72c   trabajador-2   OK        100      3.93      47    47.00%      NO
+T003-e6d72c   trabajador-2   OK        100      4.06      52    52.00%      NO
+T004-e6d72c   trabajador-1   OK        100      4.24      54    54.00%      NO
+T005-e6d72c   trabajador-2   OK        100      3.93      50    50.00%      NO
+T006-e6d72c   trabajador-1   OK        100      4.03      52    52.00%      NO
+T007-e6d72c   trabajador-2   OK        100      3.88      48    48.00%      NO
+T008-e6d72c   trabajador-1   OK        100      4.28      60    60.00%      NO
+T009-e6d72c   trabajador-2   OK        100      4.13      54    54.00%      NO
+T010-e6d72c   trabajador-1   OK        100      4.38      60    60.00%      NO
+----------------------------------------------------------------------------------
+Enviadas: 10 | OK: 10 | Errores: 0 | Duplicados: 0 | Tiempo total: 2.530 s
+Participacion: trabajador-1 (5 tareas), trabajador-2 (5 tareas)
+
+OK: Las 10 tareas coinciden exactamente entre 1 trabajador y 2 trabajadores.
+  - Tiempo 1 trabajador : 5.035 s | Participacion: {'trabajador-1': 10}
+  - Tiempo 2 trabajadores: 2.530 s | Participacion: {'trabajador-2': 5, 'trabajador-1': 5}
+\end{lstlisting}

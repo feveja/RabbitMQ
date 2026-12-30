@@ -1,0 +1,192 @@
+{
+  "origen": "archivo 'data/tareas_prueba.json'",
+  "tiempo_total_s": 0.0643,
+  "tareas_enviadas": 10,
+  "tareas_completadas": 10,
+  "duplicados": 0,
+  "participacion": {
+    "trabajador-1": 10
+  },
+  "resultados": [
+    {
+      "base_task_id": "T001",
+      "task_id": "T001-086791",
+      "worker_id": "trabajador-1",
+      "host": "349ad592f73f",
+      "redelivered": false,
+      "status": "ok",
+      "resultado": {
+        "cantidad_notas": 100,
+        "promedio": 3.88,
+        "cantidad_aprobados": 50,
+        "porcentaje_aprobados": 50.0,
+        "nota_aprobacion": 4.0
+      },
+      "error": null,
+      "tiempo_procesamiento_s": 0.0002,
+      "timestamp_utc": "2026-12-12T17:11:35.663734+00:00"
+    },
+    {
+      "base_task_id": "T002",
+      "task_id": "T002-086791",
+      "worker_id": "trabajador-1",
+      "host": "349ad592f73f",
+      "redelivered": false,
+      "status": "ok",
+      "resultado": {
+        "cantidad_notas": 100,
+        "promedio": 3.93,
+        "cantidad_aprobados": 47,
+        "porcentaje_aprobados": 47.0,
+        "nota_aprobacion": 4.0
+      },
+      "error": null,
+      "tiempo_procesamiento_s": 0.0002,
+      "timestamp_utc": "2026-12-12T17:11:35.665727+00:00"
+    },
+    {
+      "base_task_id": "T003",
+      "task_id": "T003-086791",
+      "worker_id": "trabajador-1",
+      "host": "349ad592f73f",
+      "redelivered": false,
+      "status": "ok",
+      "resultado": {
+        "cantidad_notas": 100,
+        "promedio": 4.06,
+        "cantidad_aprobados": 52,
+        "porcentaje_aprobados": 52.0,
+        "nota_aprobacion": 4.0
+      },
+      "error": null,
+      "tiempo_procesamiento_s": 0.0002,
+      "timestamp_utc": "2026-12-12T17:11:35.667086+00:00"
+    },
+    {
+      "base_task_id": "T004",
+      "task_id": "T004-086791",
+      "worker_id": "trabajador-1",
+      "host": "349ad592f73f",
+      "redelivered": false,
+      "status": "ok",
+      "resultado": {
+        "cantidad_notas": 100,
+        "promedio": 4.24,
+        "cantidad_aprobados": 54,
+        "porcentaje_aprobados": 54.0,
+        "nota_aprobacion": 4.0
+      },
+      "error": null,
+      "tiempo_procesamiento_s": 0.0002,
+      "timestamp_utc": "2026-12-12T17:11:35.667967+00:00"
+    },
+    {
+      "base_task_id": "T005",
+      "task_id": "T005-086791",
+      "worker_id": "trabajador-1",
+      "host": "349ad592f73f",
+      "redelivered": false,
+      "status": "ok",
+      "resultado": {
+        "cantidad_notas": 100,
+        "promedio": 3.93,
+        "cantidad_aprobados": 50,
+        "porcentaje_aprobados": 50.0,
+        "nota_aprobacion": 4.0
+      },
+      "error": null,
+      "tiempo_procesamiento_s": 0.0002,
+      "timestamp_utc": "2026-12-12T17:11:35.669098+00:00"
+    },
+    {
+      "base_task_id": "T006",
+      "task_id": "T006-086791",
+      "worker_id": "trabajador-1",
+      "host": "349ad592f73f",
+      "redelivered": false,
+      "status": "ok",
+      "resultado": {
+        "cantidad_notas": 100,
+        "promedio": 4.03,
+        "cantidad_aprobados": 52,
+        "porcentaje_aprobados": 52.0,
+        "nota_aprobacion": 4.0
+      },
+      "error": null,
+      "tiempo_procesamiento_s": 0.0002,
+      "timestamp_utc": "2026-12-12T17:11:35.670124+00:00"
+    },
+    {
+      "base_task_id": "T007",
+      "task_id": "T007-086791",
+      "worker_id": "trabajador-1",
+      "host": "349ad592f73f",
+      "redelivered": false,
+      "status": "ok",
+      "resultado": {
+        "cantidad_notas": 100,
+        "promedio": 3.88,
+        "cantidad_aprobados": 48,
+        "porcentaje_aprobados": 48.0,
+        "nota_aprobacion": 4.0
+      },
+      "error": null,
+      "tiempo_procesamiento_s": 0.0002,
+      "timestamp_utc": "2026-12-12T17:11:35.671341+00:00"
+    },
+    {
+      "base_task_id": "T008",
+      "task_id": "T008-086791",
+      "worker_id": "trabajador-1",
+      "host": "349ad592f73f",
+      "redelivered": false,
+      "status": "ok",
+      "resultado": {
+        "cantidad_notas": 100,
+        "promedio": 4.28,
+        "cantidad_aprobados": 60,
+        "porcentaje_aprobados": 60.0,
+        "nota_aprobacion": 4.0
+      },
+      "error": null,
+      "tiempo_procesamiento_s": 0.0001,
+      "timestamp_utc": "2026-12-12T17:11:35.672255+00:00"
+    },
+    {
+      "base_task_id": "T009",
+      "task_id": "T009-086791",
+      "worker_id": "trabajador-1",
+      "host": "349ad592f73f",
+      "redelivered": false,
+      "status": "ok",
+      "resultado": {
+        "cantidad_notas": 100,
+        "promedio": 4.13,
+        "cantidad_aprobados": 54,
+        "porcentaje_aprobados": 54.0,
+        "nota_aprobacion": 4.0
+      },
+      "error": null,
+      "tiempo_procesamiento_s": 0.0001,
+      "timestamp_utc": "2026-12-12T17:11:35.673199+00:00"
+    },
+    {
+      "base_task_id": "T010",
+      "task_id": "T010-086791",
+      "worker_id": "trabajador-1",
+      "host": "349ad592f73f",
+      "redelivered": false,
+      "status": "ok",
+      "resultado": {
+        "cantidad_notas": 100,
+        "promedio": 4.38,
+        "cantidad_aprobados": 60,
+        "porcentaje_aprobados": 60.0,
+        "nota_aprobacion": 4.0
+      },
+      "error": null,
+      "tiempo_procesamiento_s": 0.0001,
+      "timestamp_utc": "2026-12-12T17:11:35.674110+00:00"
+    }
+  ]
+}

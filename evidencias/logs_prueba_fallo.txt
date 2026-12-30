@@ -1,0 +1,24 @@
+﻿worker-1  | [trabajador-1] Conectado a RabbitMQ (rabbitmq:5672). Esperando tareas en 'cola_calificaciones_tareas' (delay=1.5s)...
+worker-1  | [trabajador-1] <- Tarea recibida: T002-1b84ef (100 notas, umbral >= 4.0)
+worker-1  | [trabajador-1] -> Tarea procesada: T002-1b84ef | Notas: 100 | Promedio: 3.93 | Aprobados: 47 (47.00%) | Tiempo: 1.500s
+worker-1  | [trabajador-1] <- Tarea recibida: T001-1b84ef [REENTREGADA] (100 notas, umbral >= 4.0)
+worker-2  | [trabajador-2] Conectado a RabbitMQ (rabbitmq:5672). Esperando tareas en 'cola_calificaciones_tareas' (delay=1.5s)...
+worker-1  | [trabajador-1] -> Tarea procesada: T001-1b84ef [REENTREGADA] | Notas: 100 | Promedio: 3.88 | Aprobados: 50 (50.00%) | Tiempo: 1.500s
+worker-1  | [trabajador-1] <- Tarea recibida: T003-1b84ef (100 notas, umbral >= 4.0)
+worker-2  | [trabajador-2] <- Tarea recibida: T001-1b84ef (100 notas, umbral >= 4.0)
+worker-2  | [trabajador-2] Conectado a RabbitMQ (rabbitmq:5672). Esperando tareas en 'cola_calificaciones_tareas' (delay=1.5s)...
+worker-2  | [trabajador-2] <- Tarea recibida: T005-1b84ef (100 notas, umbral >= 4.0)
+worker-2  | [trabajador-2] -> Tarea procesada: T005-1b84ef | Notas: 100 | Promedio: 3.93 | Aprobados: 50 (50.00%) | Tiempo: 1.500s
+worker-2  | [trabajador-2] <- Tarea recibida: T007-1b84ef (100 notas, umbral >= 4.0)
+worker-2  | [trabajador-2] -> Tarea procesada: T007-1b84ef | Notas: 100 | Promedio: 3.88 | Aprobados: 48 (48.00%) | Tiempo: 1.500s
+worker-2  | [trabajador-2] <- Tarea recibida: T009-1b84ef (100 notas, umbral >= 4.0)
+worker-2  | [trabajador-2] -> Tarea procesada: T009-1b84ef | Notas: 100 | Promedio: 4.13 | Aprobados: 54 (54.00%) | Tiempo: 1.500s
+worker-1  | [trabajador-1] -> Tarea procesada: T003-1b84ef | Notas: 100 | Promedio: 4.06 | Aprobados: 52 (52.00%) | Tiempo: 1.500s
+worker-1  | [trabajador-1] <- Tarea recibida: T004-1b84ef (100 notas, umbral >= 4.0)
+worker-1  | [trabajador-1] -> Tarea procesada: T004-1b84ef | Notas: 100 | Promedio: 4.24 | Aprobados: 54 (54.00%) | Tiempo: 1.500s
+worker-1  | [trabajador-1] <- Tarea recibida: T006-1b84ef (100 notas, umbral >= 4.0)
+worker-1  | [trabajador-1] -> Tarea procesada: T006-1b84ef | Notas: 100 | Promedio: 4.03 | Aprobados: 52 (52.00%) | Tiempo: 1.500s
+worker-1  | [trabajador-1] <- Tarea recibida: T008-1b84ef (100 notas, umbral >= 4.0)
+worker-1  | [trabajador-1] -> Tarea procesada: T008-1b84ef | Notas: 100 | Promedio: 4.28 | Aprobados: 60 (60.00%) | Tiempo: 1.500s
+worker-1  | [trabajador-1] <- Tarea recibida: T010-1b84ef (100 notas, umbral >= 4.0)
+worker-1  | [trabajador-1] -> Tarea procesada: T010-1b84ef | Notas: 100 | Promedio: 4.38 | Aprobados: 60 (60.00%) | Tiempo: 1.500s

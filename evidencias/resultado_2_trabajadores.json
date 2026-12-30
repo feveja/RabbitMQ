@@ -1,0 +1,193 @@
+{
+  "origen": "archivo 'data/tareas_prueba.json'",
+  "tiempo_total_s": 2.5298,
+  "tareas_enviadas": 10,
+  "tareas_completadas": 10,
+  "duplicados": 0,
+  "participacion": {
+    "trabajador-2": 5,
+    "trabajador-1": 5
+  },
+  "resultados": [
+    {
+      "base_task_id": "T001",
+      "task_id": "T001-e6d72c",
+      "worker_id": "trabajador-1",
+      "host": "346c68e1f343",
+      "redelivered": false,
+      "status": "ok",
+      "resultado": {
+        "cantidad_notas": 100,
+        "promedio": 3.88,
+        "cantidad_aprobados": 50,
+        "porcentaje_aprobados": 50.0,
+        "nota_aprobacion": 4.0
+      },
+      "error": null,
+      "tiempo_procesamiento_s": 0.5005,
+      "timestamp_utc": "2026-12-12T17:11:08.267532+00:00"
+    },
+    {
+      "base_task_id": "T002",
+      "task_id": "T002-e6d72c",
+      "worker_id": "trabajador-2",
+      "host": "2dcb8a1886e0",
+      "redelivered": false,
+      "status": "ok",
+      "resultado": {
+        "cantidad_notas": 100,
+        "promedio": 3.93,
+        "cantidad_aprobados": 47,
+        "porcentaje_aprobados": 47.0,
+        "nota_aprobacion": 4.0
+      },
+      "error": null,
+      "tiempo_procesamiento_s": 0.5004,
+      "timestamp_utc": "2026-12-12T17:11:08.267025+00:00"
+    },
+    {
+      "base_task_id": "T003",
+      "task_id": "T003-e6d72c",
+      "worker_id": "trabajador-2",
+      "host": "2dcb8a1886e0",
+      "redelivered": false,
+      "status": "ok",
+      "resultado": {
+        "cantidad_notas": 100,
+        "promedio": 4.06,
+        "cantidad_aprobados": 52,
+        "porcentaje_aprobados": 52.0,
+        "nota_aprobacion": 4.0
+      },
+      "error": null,
+      "tiempo_procesamiento_s": 0.5005,
+      "timestamp_utc": "2026-12-12T17:11:08.769288+00:00"
+    },
+    {
+      "base_task_id": "T004",
+      "task_id": "T004-e6d72c",
+      "worker_id": "trabajador-1",
+      "host": "346c68e1f343",
+      "redelivered": false,
+      "status": "ok",
+      "resultado": {
+        "cantidad_notas": 100,
+        "promedio": 4.24,
+        "cantidad_aprobados": 54,
+        "porcentaje_aprobados": 54.0,
+        "nota_aprobacion": 4.0
+      },
+      "error": null,
+      "tiempo_procesamiento_s": 0.5005,
+      "timestamp_utc": "2026-12-12T17:11:08.769987+00:00"
+    },
+    {
+      "base_task_id": "T005",
+      "task_id": "T005-e6d72c",
+      "worker_id": "trabajador-2",
+      "host": "2dcb8a1886e0",
+      "redelivered": false,
+      "status": "ok",
+      "resultado": {
+        "cantidad_notas": 100,
+        "promedio": 3.93,
+        "cantidad_aprobados": 50,
+        "porcentaje_aprobados": 50.0,
+        "nota_aprobacion": 4.0
+      },
+      "error": null,
+      "tiempo_procesamiento_s": 0.5005,
+      "timestamp_utc": "2026-12-12T17:11:09.271432+00:00"
+    },
+    {
+      "base_task_id": "T006",
+      "task_id": "T006-e6d72c",
+      "worker_id": "trabajador-1",
+      "host": "346c68e1f343",
+      "redelivered": false,
+      "status": "ok",
+      "resultado": {
+        "cantidad_notas": 100,
+        "promedio": 4.03,
+        "cantidad_aprobados": 52,
+        "porcentaje_aprobados": 52.0,
+        "nota_aprobacion": 4.0
+      },
+      "error": null,
+      "tiempo_procesamiento_s": 0.5004,
+      "timestamp_utc": "2026-12-12T17:11:09.271512+00:00"
+    },
+    {
+      "base_task_id": "T007",
+      "task_id": "T007-e6d72c",
+      "worker_id": "trabajador-2",
+      "host": "2dcb8a1886e0",
+      "redelivered": false,
+      "status": "ok",
+      "resultado": {
+        "cantidad_notas": 100,
+        "promedio": 3.88,
+        "cantidad_aprobados": 48,
+        "porcentaje_aprobados": 48.0,
+        "nota_aprobacion": 4.0
+      },
+      "error": null,
+      "tiempo_procesamiento_s": 0.5003,
+      "timestamp_utc": "2026-12-12T17:11:09.773109+00:00"
+    },
+    {
+      "base_task_id": "T008",
+      "task_id": "T008-e6d72c",
+      "worker_id": "trabajador-1",
+      "host": "346c68e1f343",
+      "redelivered": false,
+      "status": "ok",
+      "resultado": {
+        "cantidad_notas": 100,
+        "promedio": 4.28,
+        "cantidad_aprobados": 60,
+        "porcentaje_aprobados": 60.0,
+        "nota_aprobacion": 4.0
+      },
+      "error": null,
+      "tiempo_procesamiento_s": 0.5003,
+      "timestamp_utc": "2026-12-12T17:11:09.773105+00:00"
+    },
+    {
+      "base_task_id": "T009",
+      "task_id": "T009-e6d72c",
+      "worker_id": "trabajador-2",
+      "host": "2dcb8a1886e0",
+      "redelivered": false,
+      "status": "ok",
+      "resultado": {
+        "cantidad_notas": 100,
+        "promedio": 4.13,
+        "cantidad_aprobados": 54,
+        "porcentaje_aprobados": 54.0,
+        "nota_aprobacion": 4.0
+      },
+      "error": null,
+      "tiempo_procesamiento_s": 0.5007,
+      "timestamp_utc": "2026-12-12T17:11:10.275061+00:00"
+    },
+    {
+      "base_task_id": "T010",
+      "task_id": "T010-e6d72c",
+      "worker_id": "trabajador-1",
+      "host": "346c68e1f343",
+      "redelivered": false,
+      "status": "ok",
+      "resultado": {
+        "cantidad_notas": 100,
+        "promedio": 4.38,
+        "cantidad_aprobados": 60,
+        "porcentaje_aprobados": 60.0,
+        "nota_aprobacion": 4.0
+      },
+      "error": null,
+      "tiempo_procesamiento_s": 0.5006,
+      "timestamp_utc": "2026-12-12T17:11:10.275011+00:00"
+    }
+  ]
+}

@@ -1,0 +1,228 @@
+\documentclass[11pt]{report}
+\def\TITULO{Procesamiento Distribuido de Tareas con RabbitMQ}
+\def\subtitulo{Opción 3: Análisis Distribuido de Calificaciones}
+\def\autora{Antoine Briones}
+\def\autorb{Niska Silva}
+\def\autorc{Ignacio Soto}
+\def\autord{Vicente Veloso}
+\def\autore{Felipe Vera}
+\def\profesor{Felipe Muñoz-Cañas}
+\def\asignatura{Sistemas Distribuidos}
+\def\campus{Osorno}
+\def\carrera{Ingeniería Civil en Informática}
+\input{Macros}
+\usetikzlibrary{babel, arrows.meta, positioning, fit, backgrounds}
+
+\lstset{language=Python, basicstyle=\ttfamily\footnotesize}
+\setlength{\headheight}{14pt}
+
+% Espaciado compacto respetando los colores originales del formato institucional
+\usepackage{titlesec}
+\titleformat{\chapter}[hang]{\Large\bfseries}{\thechapter.\ }{0pt}{}
+\titlespacing*{\chapter}{0pt}{10pt}{6pt}
+\titlespacing*{\section}{0pt}{8pt}{4pt}
+\titlespacing*{\subsection}{0pt}{6pt}{3pt}
+\renewcommand{\thesection}{\arabic{section}}
+\renewcommand{\thesubsection}{\arabic{section}.\arabic{subsection}}
+
+\begin{document}
+
+%%%%%%%%%%% PORTADA %%%%%%%%%%%
+\maketitle
+
+\cleardoublepage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+%%%%%%%%%%% CUERPO DEL INFORME (3 a 5 páginas) %%%%%%%%%%%
+
+\chapter*{Resumen Ejecutivo}
+\addcontentsline{toc}{chapter}{Resumen Ejecutivo}
+El presente informe documenta el diseño, implementación y validación de un servicio distribuido de procesamiento de tareas basado en \textbf{RabbitMQ 4} y \textbf{Python} (\texttt{pika 1.3.2}), desarrollado para la asignatura de Sistemas Distribuidos. El sistema aborda la \textbf{Opción 3 (Calificaciones)}, distribuyendo lotes independientes de notas en escala chilena ($1{,}0$ a $7{,}0$) desde un cliente hacia una cola compartida consumida por dos trabajadores autónomos. Las pruebas experimentales sobre un conjunto reproducible de 10 tareas (100 notas por tarea) confirmaron resultados idénticos entre uno y dos trabajadores, participación equilibrada (5 tareas cada uno), reducción del tiempo total de $5{,}035\text{ s}$ a $2{,}530\text{ s}$ con carga de procesamiento simulada ($0{,}5\text{ s}$/tarea) y recuperación automática sin pérdida de tareas ante la detención abrupta y reinicio de un trabajador.
+
+\section{Arquitectura del Sistema}
+El servicio adopta el patrón \textit{Work Queues} (colas de trabajo competitivas) con cola de retorno de resultados, desacoplando temporal y espacialmente al cliente de los nodos de cómputo \cite{rabbitmq_docs,tanenbaum2017distributed}. La arquitectura contempla tres tipos de componentes desplegables en dos nodos de red diferenciados (Figura~\ref{fig:arquitectura}):
+
+\begin{itemize}[noitemsep, topsep=2pt]
+	\item \textbf{Broker RabbitMQ (Nodo A):} ejecutado sobre contenedor Docker (\texttt{rabbitmq:4-management}) con volumen persistente, exponiendo el puerto TCP \texttt{5672} (AMQP 0-9-1) para la comunicación de aplicaciones y el puerto \texttt{15672} para administración web. Gestiona dos colas durables: \texttt{cola\_calificaciones\_tareas} y \texttt{cola\_calificaciones\_resultados}.
+	\item \textbf{Cliente (Nodo A):} script \texttt{src/client.py} encargado de cargar o generar lotes de calificaciones, asignar un identificador único (\texttt{task\_id}) a cada tarea, publicar mensajes persistentes en la cola de tareas, recolectar las respuestas desde la cola de resultados y emitir un resumen consolidado con métricas, participación y errores.
+	\item \textbf{Trabajadores (Nodo A y Nodo B):} dos instancias independientes de \texttt{src/worker.py} (\texttt{trabajador-1} y \texttt{trabajador-2}), diseñadas para ejecutarse en máquinas físicas o virtuales distintas. Ambos consumen desde la misma cola compartida con \texttt{basic\_qos(prefetch\_count=1)} y confirmación manual (\texttt{auto\_ack=False}), garantizando despacho justo sin duplicar envíos intencionalmente.
+\end{itemize}
+
+\begin{figure}[htbp]
+	\centering
+	\resizebox{\textwidth}{!}{%
+	\begin{tikzpicture}[
+		comp/.style={rectangle, draw=black!80, fill=gray!10, rounded corners=3pt, thick, align=center, minimum width=3.2cm, minimum height=1.1cm, font=\small\bfseries},
+		queue/.style={rectangle, draw=black!80, fill=white, rounded corners=2pt, thick, align=center, minimum width=4.8cm, minimum height=0.85cm, font=\footnotesize\ttfamily},
+		req/.style={-{Stealth[length=2.4mm]}, thick, color=black!85},
+		resp/.style={-{Stealth[length=2.4mm]}, thick, dashed, color=black!65},
+		lbl/.style={font=\scriptsize, fill=white, inner sep=2pt, align=center}
+	]
+		% Columna 1: Cliente (Nodo A)
+		\node[comp] (client) at (0, 0.7) {Cliente\\\normalfont\footnotesize\texttt{src/client.py}};
+
+		% Columna 2: Colas en RabbitMQ (Nodo A)
+		\node[queue] (qtareas) at (6.6, 1.7) {cola\_calificaciones\_tareas\\\normalfont\scriptsize (durable=True)};
+		\node[queue] (qres)    at (6.6, -0.3) {cola\_calificaciones\_resultados\\\normalfont\scriptsize (durable=True)};
+
+		% Caja Broker RabbitMQ
+		\begin{scope}[on background layer]
+			\node[draw=black!65, dashed, fill=gray!5, rounded corners=4pt, fit=(qtareas)(qres), inner sep=11pt,
+				label={[font=\footnotesize\bfseries]above:Servidor RabbitMQ 4 (AMQP 5672 / Web 15672)}] (broker) {};
+		\end{scope}
+
+		% Columna 3: Trabajador 1 (Nodo A) y Trabajador 2 (Nodo B, claramente debajo sin solaparse)
+		\node[comp] (w1) at (14.0, 1.7) {Trabajador 1\\\normalfont\footnotesize\texttt{trabajador-1}};
+		\node[comp] (w2) at (14.0, -2.8) {Trabajador 2\\\normalfont\footnotesize\texttt{trabajador-2}};
+
+		% Cajas de Nodos sin ningún solapamiento
+		\begin{scope}[on background layer]
+			\node[draw=black!80, thick, rounded corners=6pt, fit=(client)(broker)(w1), inner sep=15pt,
+				label={[font=\footnotesize\bfseries]above left:Nodo A (Máquina Física / VM 1)}] (nodoA) {};
+			\node[draw=black!80, thick, rounded corners=6pt, fit=(w2), inner sep=14pt,
+				label={[font=\footnotesize\bfseries]below:Nodo B (Máquina Física / VM 2 — Red TCP 5672)}] (nodoB) {};
+		\end{scope}
+
+		% 1. Cliente -> Cola de tareas
+		\draw[req] (client.north) |- node[lbl, pos=0.72, above]{1. Publica tareas (JSON)} (qtareas.west);
+
+		% 4. Cola de resultados -> Cliente
+		\draw[resp] (qres.west) -| node[lbl, pos=0.28, below]{4. Recibe resultados} (client.south);
+
+		% 2. Cola de tareas -> Trabajador 1 (recta horizontal)
+		\draw[req] (qtareas.east) -- node[lbl, above]{2. Consume (prefetch=1)} (w1.west);
+
+		% 2b. Cola de tareas -> Trabajador 2 (canal vertical limpio en x=10.3)
+		\draw[req] ([yshift=-0.18cm]qtareas.east) -- (10.3, 1.52) |- node[lbl, pos=0.76, above]{2. Consume (AMQP)} ([yshift=0.2cm]w2.west);
+
+		% 3a. Trabajador 1 -> Cola de resultados (baja por x=11.3)
+		\draw[resp] ([yshift=-0.22cm]w1.west) -- (11.3, 1.48) |- node[lbl, pos=0.76, above]{3. Resultado + ACK} ([yshift=0.18cm]qres.east);
+
+		% 3b. Trabajador 2 -> Cola de resultados (sube por x=11.3 sin cruzar)
+		\draw[resp] ([yshift=-0.2cm]w2.west) -- (9.6, -3.0) |- node[lbl, pos=0.24, below]{3. Resultado + ACK} ([yshift=-0.18cm]qres.east);
+	\end{tikzpicture}%
+	}
+	\caption{Arquitectura distribuida del servicio de procesamiento de calificaciones con RabbitMQ.}
+	\label{fig:arquitectura}
+\end{figure}
+
+\section{Descripción de las Tareas y Formato de Mensajes}
+Se implementó la \textbf{Opción 3 (Calificaciones)}. Cada tarea corresponde a un lote independiente de $100$ notas numéricas en el rango $[1{,}0;\, 7{,}0]$. Para garantizar reproducibilidad en las comparaciones, se incluyó el generador determinista \texttt{src/generar\_datos.py} (con semilla \texttt{seed=42}), el cual produce el archivo \texttt{data/tareas\_prueba.json} con $10$ tareas válidas ($1000$ registros en total). Al momento de publicar, el cliente anexa un sufijo único por ejecución a cada tarea (por ejemplo, \texttt{T001-e6d72c}) para correlacionar inequívocamente cada resultado y descartar mensajes residuales de corridas previas.
+
+Cada trabajador valida que la lista no sea vacía y que todas las notas sean numéricas dentro de $[1{,}0;\, 7{,}0]$. Si algún dato es inválido, captura la excepción y responde con \texttt{status=\textquotedbl error\textquotedbl} junto al detalle del fallo para que el cliente lo informe en su resumen. En caso válido, calcula la cantidad de notas, el promedio aritmético (redondeado a 2 decimales), la cantidad de aprobados ($\text{nota} \ge 4{,}0$) y el porcentaje de aprobación. El intercambio se realiza en formato \textbf{JSON} UTF-8 con persistencia (\texttt{DeliveryMode.Persistent}) y bandera \texttt{mandatory=True} \cite{pika_docs}:
+
+\begin{minipage}[t]{0.47\textwidth}
+\begin{lstlisting}[caption={Mensaje de tarea (\texttt{cola\_calificaciones\_tareas}).}, label={lst:msg_tarea}]
+{
+  "task_id": "T001-e6d72c",
+  "nota_aprobacion": 4.0,
+  "notas": [4.8, 1.2, 2.7, 2.3, 5.4, ...]
+}
+\end{lstlisting}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.50\textwidth}
+\begin{lstlisting}[caption={Mensaje de resultado (\texttt{cola\_calificaciones\_resultados}).}, label={lst:msg_res}]
+{
+  "task_id": "T001-e6d72c",
+  "worker_id": "trabajador-1",
+  "redelivered": false,
+  "status": "ok",
+  "resultado": {
+    "cantidad_notas": 100, "promedio": 3.88,
+    "cantidad_aprobados": 50,
+    "porcentaje_aprobados": 50.0
+  },
+  "error": null, "tiempo_procesamiento_s": 0.501
+}
+\end{lstlisting}
+\end{minipage}
+
+\section{Resultados de las Pruebas y Evidencia de Participación}
+Se ejecutaron todas las pruebas estipuladas utilizando el archivo \texttt{data/tareas\_prueba.json} (10 tareas $\times$ 100 notas). Los respaldos completos en formato JSON y registros de consola se adjuntan en la carpeta \texttt{evidencias/} y se sintetizan en el Anexo~\ref{anexo:evidencias}.
+
+\subsection{Equivalencia de resultados y participación de ambos trabajadores}
+Se procesó el conjunto completo primero con un único trabajador (\texttt{trabajador-1}) y luego con dos trabajadores activos (\texttt{trabajador-1} y \texttt{trabajador-2}). Mediante el verificador \texttt{src/verificar\_resultados.py} se comprobó una coincidencia del $100\%$ en las 10 tareas (Tabla~\ref{tab:resultados_tareas}). En la ejecución con dos trabajadores, la carga se distribuyó equitativamente: \textbf{5 tareas} fueron resueltas por \texttt{trabajador-1} (\texttt{T001}, \texttt{T004}, \texttt{T006}, \texttt{T008}, \texttt{T010}) y \textbf{5 tareas} por \texttt{trabajador-2} (\texttt{T002}, \texttt{T003}, \texttt{T005}, \texttt{T007}, \texttt{T009}), sin duplicación de trabajo ni errores.
+
+\begin{table}[htbp]
+	\centering
+	\small
+	\begin{tabular}{@{}lcccccc@{}}
+		\toprule
+		\textbf{Tarea} & \textbf{Notas} & \textbf{Promedio} & \textbf{Aprobados} & \textbf{\% Aprob.} & \textbf{Trabajador (1W)} & \textbf{Trabajador (2W)} \\
+		\midrule
+		\texttt{T001} & 100 & 3,88 & 50 & 50,00\% & \texttt{trabajador-1} & \texttt{trabajador-1} \\
+		\texttt{T002} & 100 & 3,93 & 47 & 47,00\% & \texttt{trabajador-1} & \texttt{trabajador-2} \\
+		\texttt{T003} & 100 & 4,06 & 52 & 52,00\% & \texttt{trabajador-1} & \texttt{trabajador-2} \\
+		\texttt{T004} & 100 & 4,24 & 54 & 54,00\% & \texttt{trabajador-1} & \texttt{trabajador-1} \\
+		\texttt{T005} & 100 & 3,93 & 50 & 50,00\% & \texttt{trabajador-1} & \texttt{trabajador-2} \\
+		\texttt{T006} & 100 & 4,03 & 52 & 52,00\% & \texttt{trabajador-1} & \texttt{trabajador-1} \\
+		\texttt{T007} & 100 & 3,88 & 48 & 48,00\% & \texttt{trabajador-1} & \texttt{trabajador-2} \\
+		\texttt{T008} & 100 & 4,28 & 60 & 60,00\% & \texttt{trabajador-1} & \texttt{trabajador-1} \\
+		\texttt{T009} & 100 & 4,13 & 54 & 54,00\% & \texttt{trabajador-1} & \texttt{trabajador-2} \\
+		\texttt{T010} & 100 & 4,38 & 60 & 60,00\% & \texttt{trabajador-1} & \texttt{trabajador-1} \\
+		\bottomrule
+	\end{tabular}
+	\caption{Resultados exactos obtenidos en las 10 tareas y asignación de trabajadores (1W vs. 2W).}
+	\label{tab:resultados_tareas}
+\end{table}
+
+\subsection{Análisis comparativo de tiempos de ejecución}
+Para evaluar el impacto real del paralelismo frente a la sobrecarga (\textit{overhead}) de mensajería, se midió el tiempo total desde la publicación de la primera tarea hasta la recepción del décimo resultado bajo dos escenarios: (a) con carga de cómputo simulada de $0{,}5\text{ s}$ por tarea y (b) sin pausa artificial ($0\text{ s}$). Los resultados se resumen en la Tabla~\ref{tab:tiempos}.
+
+\begin{table}[htbp]
+	\centering
+	\small
+	\begin{tabular}{@{}lcccc@{}}
+		\toprule
+		\textbf{Escenario de prueba} & \textbf{Tiempo 1W} & \textbf{Tiempo 2W} & \textbf{Reparto (2W)} & \textbf{Aceleración} \\
+		\midrule
+		Con cómputo simulado (\texttt{delay=0.5s}) & $5{,}035\text{ s}$ & $2{,}530\text{ s}$ & 5 / 5 tareas & $1{,}99\times$ \\
+		Sin pausa artificial (\texttt{delay=0.0s}) & $0{,}064\text{ s}$ & $0{,}012\text{ s}$ & 5 / 5 tareas & $5{,}33\times^*$ \\
+		\bottomrule
+	\end{tabular}
+	\caption{Comparación de tiempos totales de ejecución con 1 y 2 trabajadores. $^*$Influido por el intervalo de sondeo de $50\text{ ms}$ en el cliente.}
+	\label{tab:tiempos}
+\end{table}
+
+Con carga de $0{,}5\text{ s}$ por tarea, la ejecución con un trabajador requirió $5{,}035\text{ s}$ ($10 \times 0{,}5\text{ s}$ más $\approx 35\text{ ms}$ de sobrecarga AMQP y serialización JSON), mientras que con dos trabajadores descendió a $2{,}530\text{ s}$ ($5 \times 0{,}5\text{ s}$ en paralelo más $\approx 30\text{ ms}$ de sobrecarga), alcanzando una aceleración cercana al máximo teórico ($1{,}99\times$). En el escenario sin pausa artificial, el cálculo de 100 promedios en Python toma menos de $1\text{ ms}$, por lo que el tiempo total queda dominado por la latencia del broker y el ciclo de lectura del cliente (\texttt{basic\_get} con espera de $50\text{ ms}$); con un trabajador se incurrió en una pausa de sondeo ($0{,}064\text{ s}$), mientras que con dos trabajadores las respuestas llegaron antes del primer ciclo de espera ($0{,}012\text{ s}$). En una red física con mayor latencia y tareas livianas, añadir trabajadores puede incluso no mejorar el tiempo total si la sobrecarga de red supera el costo de cómputo.
+
+\section{Comportamiento ante Fallos y Limitaciones}
+
+\subsection{Prueba de detención y reinicio de un trabajador}
+Para evaluar tolerancia a fallos se configuró una carga de $1{,}5\text{ s}$ por tarea y se enviaron las 10 tareas con ambos trabajadores activos. A los $2{,}2\text{ s}$ de iniciada la corrida se detuvo abruptamente a \texttt{worker-2} (\texttt{docker kill worker-2}) mientras procesaba \texttt{T001-637491}, y se reinició $3{,}5\text{ s}$ después (\texttt{docker start worker-2}). Como se aprecia en la Figura~\ref{fig:evidencia_fallo}, se evidenció el siguiente comportamiento:
+
+\begin{enumerate}[noitemsep, topsep=2pt]
+	\item \textbf{Tarea en curso (\texttt{T001-637491}):} al terminarse abruptamente \texttt{worker-2} sin emitir \texttt{basic\_ack}, RabbitMQ detectó el cierre del socket TCP y reencoló automáticamente el mensaje con el indicador \texttt{redelivered=True}. \texttt{trabajador-1} la recibió marcada como \texttt{[REENTREGADA]} y la completó exitosamente.
+	\item \textbf{Tareas pendientes:} mientras \texttt{worker-2} estuvo detenido, las tareas en cola no se perdieron y continuaron siendo consumidas secuencialmente por \texttt{trabajador-1} (\texttt{T003}, \texttt{T004}).
+	\item \textbf{Reincorporación tras reinicio:} al iniciar nuevamente \texttt{worker-2}, este se reconectó a RabbitMQ y tomó las tareas restantes (\texttt{T005}, \texttt{T007}, \texttt{T009}). El lote finalizó en $10{,}523\text{ s}$ con \textbf{10/10 tareas completadas}, \textbf{0 pérdidas} y \textbf{0 duplicados} (reparto final: 7 tareas \texttt{trabajador-1} y 3 tareas \texttt{trabajador-2}).
+\end{enumerate}
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=0.92\textwidth]{evidencia_fallo_recepcion.png}\\[4pt]
+	\includegraphics[width=0.92\textwidth]{evidencia_fallo_resumen.png}
+	\caption{Evidencia de la prueba de tolerancia a fallos: recepción de \texttt{T001-637491 [REENTREGADA]} por \texttt{trabajador-1} tras la caída de \texttt{worker-2} (arriba) y resumen final con reincorporación de \texttt{trabajador-2} (abajo).}
+	\label{fig:evidencia_fallo}
+\end{figure}
+
+\textbf{Análisis de pérdidas y repeticiones:} gracias a las colas durables, mensajes persistentes y \texttt{auto\_ack=False}, el sistema ofrece semántica de entrega \textit{al menos una vez} (\textit{at-least-once}). Si un trabajador falla antes de publicar el resultado, la tarea se reencola sin pérdida; sin embargo, si fallara exactamente entre \texttt{basic\_publish} del resultado y \texttt{basic\_ack} de la tarea, otro trabajador la reprocesaría generando un resultado duplicado. Para mitigar este escenario, \texttt{client.py} registra cada \texttt{task\_id} recibido e ignora resultados duplicados de forma idempotente, contabilizándolos en el resumen final.
+
+\subsection{Limitaciones identificadas}
+\begin{itemize}[noitemsep, topsep=2pt]
+	\item \textbf{Punto único de fallo (SPOF):} existe una sola instancia de RabbitMQ; si el nodo broker cae, tanto la publicación como el consumo se interrumpen hasta su recuperación (mitigable mediante un clúster con \textit{Quorum Queues}).
+	\item \textbf{Seguridad en red:} las comunicaciones AMQP se realizan sin cifrado TLS y con credenciales fijas configurables por entorno; en producción se requeriría AMQPS y gestión segura de secretos.
+\end{itemize}
+
+\section{Conclusiones}
+Se diseñó e implementó satisfactoriamente un servicio distribuido de procesamiento de calificaciones con RabbitMQ y Python que cumple todos los requisitos mínimos del enunciado. La utilización de \texttt{prefetch\_count=1} y confirmaciones manuales permitió balancear la carga entre ambos trabajadores con resultados matemáticamente idénticos, acelerar el procesamiento paralelo ante tareas con costo computacional apreciable y recuperarse automáticamente ante la caída abrupta de un nodo trabajador sin pérdida de datos.
+
+%%%%%%%%%%% REFERENCIAS %%%%%%%%%%%
+\bibliographystyle{ieeetr}
+\bibliography{bibliografia}
+
+%%%%%%%%%%% ANEXOS %%%%%%%%%%%
+\input{Anexos}
+
+\end{document}
