@@ -1,147 +1,147 @@
-# Procesamiento Distribuido de Calificaciones con RabbitMQ
+# Distributed Grade Processing with RabbitMQ
 
-Proyecto de **Sistemas Distribuidos** (diciembre de 2026) basado en la **Opción 3: Calificaciones** y alineado con el laboratorio de clases (`rabbitmq:4-management`, colas durables, mensajes persistentes, `prefetch_count=1` y confirmación manual `basic_ack`).
+**Distributed Systems** project (December 2026) based on **Option 3: Grades**, aligned with the course lab setup (`rabbitmq:4-management`, durable queues, persistent messages, `prefetch_count=1`, and manual `basic_ack` acknowledgments).
 
-## 1. Estructura del proyecto
+## 1. Project Structure
 
 ```text
 RabbitMQ/
-├── .gitignore                             # Exclusiones de entorno virtual, cachés y temporales LaTeX
-├── README.md                              # Instrucciones de configuración, ejecución y pruebas
-├── docker-compose.yml                     # Orquestación local de RabbitMQ 4, 2 trabajadores y cliente
+├── .gitignore                             # Exclusions for virtual environments, caches, and LaTeX temp files
+├── README.md                              # Setup, execution, and testing instructions
+├── docker-compose.yml                     # Local orchestration for RabbitMQ 4, 2 workers, and client
 ├── docker/
-│   ├── Dockerfile                         # Imagen Python 3.12 para cliente y trabajadores
-│   └── requirements.txt                   # Dependencia: pika==1.3.2
+│   ├── Dockerfile                         # Python 3.12 image for client and workers
+│   └── requirements.txt                   # Dependency: pika==1.3.2
 ├── src/
-│   ├── common.py                          # Configuración de conexión, credenciales y declaración de colas
-│   ├── generar_datos.py                   # Generador determinista de datos de prueba (10 tareas x 100 notas)
-│   ├── worker.py                          # Trabajador que consume, valida y procesa lotes de calificaciones
-│   ├── client.py                          # Cliente que publica tareas, reúne resultados y guarda evidencias
-│   └── verificar_resultados.py            # Compara resultados entre 1 trabajador y 2 trabajadores
+│   ├── common.py                          # Connection settings, credentials, and queue declarations
+│   ├── generar_datos.py                   # Deterministic test data generator (10 tasks x 100 grades)
+│   ├── worker.py                          # Worker that consumes, validates, and processes grade batches
+│   ├── client.py                          # Client that publishes tasks, gathers results, and saves evidence
+│   └── verificar_resultados.py            # Compares outputs between 1-worker and 2-worker runs
 ├── data/
-│   └── tareas_prueba.json                 # Conjunto de prueba reproducible (10 tareas de 100 notas entre 1.0 y 7.0)
+│   └── tareas_prueba.json                 # Reproducible test dataset (10 tasks of 100 grades from 1.0 to 7.0)
 ├── evidencias/
-│   ├── resultado_1_trabajador.json        # Evidencia 1 trabajador (delay=0.5s)
-│   ├── resultado_2_trabajadores.json      # Evidencia 2 trabajadores (delay=0.5s)
-│   ├── resultado_1w_sin_delay.json        # Evidencia 1 trabajador (delay=0.0s)
-│   ├── resultado_2w_sin_delay.json        # Evidencia 2 trabajadores (delay=0.0s)
-│   ├── resultado_fallo.json               # Evidencia prueba de caída y reinicio (delay=1.5s)
-│   └── logs_prueba_fallo.txt              # Registro de consola de la prueba de fallo
+│   ├── resultado_1_trabajador.json        # 1-worker run evidence (delay=0.5s)
+│   ├── resultado_2_trabajadores.json      # 2-worker run evidence (delay=0.5s)
+│   ├── resultado_1w_sin_delay.json        # 1-worker run evidence (delay=0.0s)
+│   ├── resultado_2w_sin_delay.json        # 2-worker run evidence (delay=0.0s)
+│   ├── resultado_fallo.json               # Crash-and-restart fault-tolerance test evidence (delay=1.5s)
+│   └── logs_prueba_fallo.txt              # Console log from the fault-tolerance test
 ├── docs/
-│   ├── Enunciado_RabbitMQ_Sistemas_Distribuidos.md  # Enunciado y rúbrica del proyecto
-│   ├── beamer.pdf                         # Presentación para la demostración (Segunda entrega)
-│   ├── guion_presentacion.md              # Guion de exposición por integrante
-│   ├── respuestas_preguntas.md            # Banco de preguntas y respuestas para la defensa
-│   ├── Material de Clases/                # Guías y código base del laboratorio
+│   ├── Enunciado_RabbitMQ_Sistemas_Distribuidos.md  # Project prompt and grading rubric
+│   ├── beamer.pdf                         # Presentation slides for the live demo (Second deliverable)
+│   ├── guion_presentacion.md              # Presentation script per team member
+│   ├── respuestas_preguntas.md            # Q&A preparation for the project defense
+│   ├── Material de Clases/                # Course guides and base lab code
 │   └── entrega/
-│       ├── RabbitMQ.pdf                   # Informe final entregado en PDF
-│       └── RabbitMQ_Calificaciones_Entrega1.zip  # Paquete comprimido de la primera entrega
+│       ├── RabbitMQ.pdf                   # Final submitted technical report (PDF)
+│       └── RabbitMQ_Calificaciones_Entrega1.zip  # Compressed package for the first deliverable
 └── Informes/
-    ├── Trabajo.tex                        # Fuente LaTeX del informe técnico
-    ├── Trabajo.pdf                        # Informe técnico compilado
-    ├── Anexos.tex                         # Anexos del informe
-    ├── bibliografia.bib                   # Referencias bibliográficas
-    └── images/                            # Figuras y capturas de evidencias
+    ├── Trabajo.tex                        # LaTeX source for the technical report
+    ├── Trabajo.pdf                        # Compiled technical report
+    ├── Anexos.tex                         # Report appendices
+    ├── bibliografia.bib                   # Bibliographic references
+    └── images/                            # Figures and evidence screenshots
 ```
 
-## 2. Requisitos previos
+## 2. Prerequisites
 
-- **Con Docker (pruebas locales / servidor RabbitMQ):** Docker Desktop instalado y en ejecución.
-- **En nodos trabajadores remotos (máquinas físicas o virtuales distintas):** Python 3.10+ y `pip install -r docker/requirements.txt`.
-- Puertos TCP abiertos en la máquina que aloja RabbitMQ:
-  - `5672`: protocolo AMQP (comunicación de cliente y trabajadores).
-  - `15672`: interfaz web de administración (`http://<IP_SERVIDOR>:15672`, credenciales por defecto `alumno` / `laboratorio123`).
+- **With Docker (local testing / RabbitMQ server):** Docker Desktop installed and running.
+- **On remote worker nodes (separate physical or virtual machines):** Python 3.10+ and `pip install -r docker/requirements.txt`.
+- Open TCP ports on the machine hosting RabbitMQ:
+  - `5672`: AMQP protocol (client and worker communication).
+  - `15672`: Management web UI (`http://<SERVER_IP>:15672`, default credentials `alumno` / `laboratorio123`).
 
 ---
 
-## 3. Ejecución local de pruebas (Docker Compose)
+## 3. Running Local Tests (Docker Compose)
 
-Primero clona el repositorio y entra en la carpeta raíz del proyecto:
+First, clone the repository and navigate into the project root directory:
 ```powershell
 git clone https://github.com/feveja/RabbitMQ.git
 cd RabbitMQ
 ```
 
-Todos los comandos siguientes se ejecutan desde la raíz del proyecto (`RabbitMQ/`).
+All commands below are executed from the project root (`RabbitMQ/`).
 
-### 3.1 Generar (o regenerar) los datos de prueba
+### 3.1 Generate (or Regenerate) the Test Dataset
 ```powershell
 docker compose run --rm --build --entrypoint python client generar_datos.py --tasks 10 --records 100 --seed 42 --output data/tareas_prueba.json
 ```
 
-### 3.2 Prueba 1: Procesamiento con 1 trabajador
+### 3.2 Test 1: Processing with 1 Worker
 ```powershell
 docker compose up -d --build rabbitmq worker1
 docker compose run --rm client --input data/tareas_prueba.json --output evidencias/resultado_1_trabajador.json
 ```
 
-### 3.3 Prueba 2: Procesamiento con 2 trabajadores y verificación de equivalencia
+### 3.3 Test 2: Processing with 2 Workers and Result Equivalence Verification
 ```powershell
 docker compose up -d --build worker2
 docker compose run --rm client --input data/tareas_prueba.json --output evidencias/resultado_2_trabajadores.json
 docker compose run --rm --entrypoint python client verificar_resultados.py evidencias/resultado_1_trabajador.json evidencias/resultado_2_trabajadores.json
 ```
 
-### 3.4 Prueba 3: Detener y reiniciar un trabajador durante la ejecución (tolerancia a fallos)
-1. Reiniciar ambos trabajadores con un tiempo de procesamiento mayor (`1.5s`) para observar el fallo en curso:
+### 3.4 Test 3: Stopping and Restarting a Worker Mid-Execution (Fault Tolerance)
+1. Restart both workers with a longer simulated processing delay (`1.5s`) so the failure can be observed while tasks are in flight:
    ```powershell
    $env:PROCESSING_DELAY="1.5"
    docker compose up -d --force-recreate worker1 worker2
    ```
-2. En una terminal, iniciar el cliente:
+2. In one terminal, start the client:
    ```powershell
    docker compose run --rm client --input data/tareas_prueba.json --output evidencias/resultado_fallo.json
    ```
-3. A los ~2 segundos de iniciada la ejecución, detener abruptamente `worker-2` desde otra terminal:
+3. About 2 seconds after execution starts, abruptly kill `worker-2` from another terminal:
    ```powershell
    docker kill worker-2
    ```
-4. Esperar ~3 segundos (se observará que la tarea que estaba procesando `worker-2` es reentregada con `[REENTREGADA]` a `worker-1`) y luego reiniciar `worker-2`:
+4. Wait about 3 seconds (the task `worker-2` was processing will be redelivered with `[REENTREGADA]` to `worker-1`), then restart `worker-2`:
    ```powershell
    docker start worker-2
    ```
-5. Observar que `worker-2` se reconecta y continúa tomando tareas pendientes hasta completar las 10 tareas sin pérdidas.
+5. Observe that `worker-2` reconnects and resumes picking up pending tasks until all 10 tasks finish without any data loss.
 
-### 3.5 Detener el entorno
+### 3.5 Stop the Environment
 ```powershell
 docker compose down
 ```
-*(Para borrar también el volumen persistente de RabbitMQ: `docker compose down -v`).*
+*(To also remove the persistent RabbitMQ volume: `docker compose down -v`.)*
 
 ---
 
-## 4. Despliegue distribuido en dos máquinas físicas o virtuales
+## 4. Distributed Deployment Across Two Physical or Virtual Machines
 
-Según el enunciado, cada trabajador debe ejecutarse en una máquina física o virtual diferente, mientras que el cliente y RabbitMQ pueden compartir una de ellas.
+Per the project specification, each worker must run on a separate physical or virtual machine, while the client and RabbitMQ may share one of them.
 
-### Nodo A (Servidor RabbitMQ + Cliente + Trabajador 1)
-1. Obtener la IP local del Nodo A (ej. `192.168.1.50`) con `ipconfig` (Windows) o `ip a` (Linux).
-2. Permitir conexiones entrantes al puerto TCP `5672` en el firewall del Nodo A (en Windows PowerShell como administrador):
+### Node A (RabbitMQ Server + Client + Worker 1)
+1. Find the local IP address of Node A (e.g., `192.168.1.50`) using `ipconfig` (Windows) or `ip a` (Linux).
+2. Allow inbound connections on TCP port `5672` in Node A's firewall (in Windows PowerShell as Administrator):
    ```powershell
    New-NetFirewallRule -DisplayName "RabbitMQ AMQP 5672" -Direction Inbound -Protocol TCP -LocalPort 5672 -Action Allow
    ```
-3. Levantar RabbitMQ en Docker:
+3. Start RabbitMQ with Docker:
    ```powershell
    docker compose up -d rabbitmq
    ```
-4. Ejecutar el **Trabajador 1** en el Nodo A:
+4. Start **Worker 1** on Node A:
    ```powershell
    pip install -r docker/requirements.txt
    python src/worker.py --host 127.0.0.1 --worker-id nodoA-trabajador-1 --delay 0.5
    ```
 
-### Nodo B (Trabajador 2, máquina física o VM distinta)
-1. Copiar la carpeta `src/` y `docker/requirements.txt` al Nodo B e instalar `pika`:
+### Node B (Worker 2, Separate Physical Machine or VM)
+1. Copy the `src/` folder and `docker/requirements.txt` to Node B and install `pika`:
    ```powershell
    pip install -r docker/requirements.txt
    ```
-2. Ejecutar el **Trabajador 2** apuntando a la IP del Nodo A:
+2. Start **Worker 2** pointing to Node A's IP address:
    ```powershell
    python src/worker.py --host 192.168.1.50 --worker-id nodoB-trabajador-2 --delay 0.5
    ```
 
-### Ejecución desde el Cliente (en Nodo A)
+### Running the Client (on Node A)
 ```powershell
 python src/client.py --host 127.0.0.1 --input data/tareas_prueba.json --output evidencias/resultado_distribuido.json
 ```
-En el resumen final del cliente aparecerán ambos trabajadores (`nodoA-trabajador-1` y `nodoB-trabajador-2`) procesando tareas de la misma cola compartida.
+The client's final summary will display both workers (`nodoA-trabajador-1` and `nodoB-trabajador-2`) processing tasks from the same shared queue.
